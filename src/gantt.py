@@ -1,0 +1,26 @@
+"""Gantt chart layout calculations. Implementation is pending."""
+
+from dataclasses import dataclass
+
+from src.models import Segment
+
+
+@dataclass(frozen=True)
+class GanttBlock:
+    segment: Segment
+    x: float
+    width: float
+
+
+def compute_gantt_layout(
+    segments: list[Segment],
+    total_width: float,
+) -> list[GanttBlock]:
+    """Map schedule segments to horizontal positions and widths."""
+    if total_width <= 0:
+        raise ValueError("total_width must be greater than zero.")
+    if not segments:
+        raise ValueError("At least one schedule segment is required.")
+    if segments[-1].end <= 0:
+        raise ValueError("Schedule end time must be greater than zero.")
+    raise NotImplementedError
