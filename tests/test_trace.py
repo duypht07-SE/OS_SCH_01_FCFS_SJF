@@ -63,7 +63,7 @@ class TestTrace(unittest.TestCase):
             write_trace(path, self.result)
 
             with path.open(
-                "r", newline="", encoding="utf-8-sig"
+                "r", newline="", encoding="utf-8"
             ) as file:
                 rows = list(csv.reader(file))
 
