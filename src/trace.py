@@ -47,7 +47,7 @@ def write_trace(path: str | Path, result: ScheduleResult) -> None:
     """Write the complete schedule trace to a CSV file."""
     rows = build_trace(result)
 
-    with open(path, "w", newline="", encoding="utf-8-sig") as csvfile:
+    with open(path, "w", newline="", encoding="utf-8") as csvfile:
         writer = csv.writer(csvfile)
 
         writer.writerow([
