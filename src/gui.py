@@ -12,8 +12,8 @@ class SchedulingApp:
     def __init__(self, root):
         self.root = root
         self.root.title("CPU Scheduling Simulator - FCFS & SJF")
-        self.root.geometry("1050x750")
-        self.root.minsize(850, 650)
+        self.root.geometry("1050x820")
+        self.root.minsize(850, 560)
 
         self.processes = []
         self.result = None
@@ -26,17 +26,45 @@ class SchedulingApp:
         self.create_widgets()
 
     def create_widgets(self):
+        # Scrollable container: keeps every control reachable on small windows
+        # and on high-DPI screens where the usable height is reduced.
+        outer = ttk.Frame(self.root)
+        outer.pack(fill="both", expand=True)
+
+        self.canvas = tk.Canvas(outer, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(
+            outer,
+            orient="vertical",
+            command=self.canvas.yview
+        )
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+
+        scrollbar.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        self.content = ttk.Frame(self.canvas)
+        self._content_window = self.canvas.create_window(
+            (0, 0),
+            window=self.content,
+            anchor="nw"
+        )
+        self._content_width = 0
+
+        self.content.bind("<Configure>", self._on_content_configure)
+        self.canvas.bind("<Configure>", self._on_canvas_configure)
+        self.root.bind_all("<MouseWheel>", self._on_mousewheel)
+
         # Title
         title = ttk.Label(
-            self.root,
+            self.content,
             text="CPU SCHEDULING SIMULATOR",
             font=("Arial", 20, "bold")
         )
-        title.pack(pady=15)
+        title.pack(pady=10)
 
         # Input section
         input_frame = ttk.LabelFrame(
-            self.root,
+            self.content,
             text="Input Data",
             padding=10
         )
@@ -54,8 +82,8 @@ class SchedulingApp:
         ).pack(side="left", padx=10)
 
         # Algorithm selection
-        algorithm_frame = ttk.Frame(self.root)
-        algorithm_frame.pack(fill="x", padx=15, pady=10)
+        algorithm_frame = ttk.Frame(self.content)
+        algorithm_frame.pack(fill="x", padx=15, pady=8)
 
         ttk.Label(
             algorithm_frame,
@@ -79,7 +107,7 @@ class SchedulingApp:
 
         # Process information
         process_frame = ttk.LabelFrame(
-            self.root,
+            self.content,
             text="Processes",
             padding=10
         )
@@ -89,7 +117,7 @@ class SchedulingApp:
             process_frame,
             columns=("pid", "arrival", "burst"),
             show="headings",
-            height=5
+            height=4
         )
 
         for column, heading in [
@@ -104,7 +132,7 @@ class SchedulingApp:
 
         # Gantt chart
         gantt_frame = ttk.LabelFrame(
-            self.root,
+            self.content,
             text="Gantt Chart",
             padding=10
         )
@@ -112,14 +140,14 @@ class SchedulingApp:
 
         self.gantt_canvas = tk.Canvas(
             gantt_frame,
-            height=150,
+            height=130,
             background="white"
         )
         self.gantt_canvas.pack(fill="x")
 
         # Metrics table
         metrics_frame = ttk.LabelFrame(
-            self.root,
+            self.content,
             text="Process Metrics",
             padding=10
         )
@@ -134,7 +162,7 @@ class SchedulingApp:
             metrics_frame,
             columns=columns,
             show="headings",
-            height=6
+            height=5
         )
 
         headings = {
@@ -163,15 +191,15 @@ class SchedulingApp:
 
         # Summary
         self.summary_label = ttk.Label(
-            self.root,
+            self.content,
             text="Waiting: - | Turnaround: - | Response: -",
             font=("Arial", 11, "bold")
         )
-        self.summary_label.pack(pady=10)
+        self.summary_label.pack(pady=8)
 
         # Export buttons
-        export_frame = ttk.Frame(self.root)
-        export_frame.pack(pady=10)
+        export_frame = ttk.Frame(self.content)
+        export_frame.pack(pady=8)
 
         ttk.Button(
             export_frame,
@@ -190,6 +218,28 @@ class SchedulingApp:
             text="Export Trace",
             command=self.export_trace
         ).pack(side="left", padx=5)
+
+    def _on_content_configure(self, event=None):
+        """Refresh the scrollregion whenever the content changes size."""
+        self._update_scrollregion()
+
+    def _on_canvas_configure(self, event):
+        """Keep the scrollable content exactly as wide as the canvas."""
+        if event.width > 0 and event.width != self._content_width:
+            self._content_width = event.width
+            self.canvas.itemconfigure(self._content_window, width=event.width)
+            self._update_scrollregion()
+
+    def _update_scrollregion(self):
+        bbox = self.canvas.bbox("all")
+        if bbox is not None:
+            self.canvas.configure(scrollregion=bbox)
+
+    def _on_mousewheel(self, event):
+        """Scroll the page with the mouse wheel, leaving tables/comboboxes alone."""
+        if isinstance(event.widget, (ttk.Treeview, ttk.Combobox)):
+            return
+        self.canvas.yview_scroll(int(-event.delta / 120), "units")
 
     def load_csv(self):
         path = filedialog.askopenfilename(
